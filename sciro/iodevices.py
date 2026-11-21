@@ -72,16 +72,21 @@ class PUMPDevice:
         returns ``(state, data)``. Awaitable under multitasking.
         """
 
-    def change_state(self, stream: int, state: bytes) -> MaybeAwaitable:
-        """change_state(stream, state)
+    def change_state(self, stream: int, state: bytes, program: bool = False) -> MaybeAwaitable:
+        """change_state(stream, state, program=False)
 
         Sets the stream's whole state prefix (must be exactly its length) and
         waits until the device echoes it. Raises ``OSError`` (``ETIMEDOUT``) if
-        the device never acknowledges.
+        the device never acknowledges. With ``program=True`` the settings
+        return to the device's state at connect when the program stops.
         """
 
-    def subscribe(self, stream: int, mode: int, rate: int = 0) -> MaybeAwaitable:
-        """subscribe(stream, mode, rate=0)
+    def subscribe(self, stream: int, mode: int, rate: int = 0, program: bool = False) -> MaybeAwaitable:
+        """subscribe(stream, mode, rate=0, program=False)
+
+        With ``program=True`` the subscription lasts only for the running
+        program: when it stops, the stream returns to the mode and rate the
+        device announced at connect.
 
         Changes only the stream-control word (keeps the device-specific state
         bytes). ``rate`` is in Hz (1 .. 255; higher values are clamped to 255),

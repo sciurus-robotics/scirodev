@@ -350,7 +350,24 @@ class FloorPro:
 
 
 class _FOCLimits(_Stream):
-    """``FOCMotor.control``: motion limits, like Pybricks' ``Control.limits()``."""
+    """``FOCMotor.control``: motion limits, like Pybricks' ``Control.limits()``, and the loop gains."""
+
+    def angle_pid(self, kp: Optional[float] = None, ki: Optional[float] = None, kd: Optional[float] = None) -> Union[Tuple[float, float, float], MaybeAwaitable]:
+        """angle_pid(kp=None, ki=None, kd=None)
+
+        Angle loop (rad -> rad/s): P in 1/s, I in 1/s², D. Without arguments:
+        the gains in force; with arguments: set them for this program (the
+        device defaults return when it ends). Resets the loop's integrator.
+        """
+
+    pid = angle_pid
+
+    def velocity_pid(self, kp: Optional[float] = None, ki: Optional[float] = None, kd: Optional[float] = None) -> Union[Tuple[float, float, float], MaybeAwaitable]:
+        """velocity_pid(kp=None, ki=None, kd=None)
+
+        Velocity loop (rad/s -> V): P in V per rad/s, I in V per rad, D in V
+        per rad/s². Same rules as :meth:`angle_pid`.
+        """
 
     def limits(
         self, speed: Optional[float] = None, acceleration: Optional[float] = None, current: Optional[float] = None
@@ -415,6 +432,22 @@ class FOCMotor(_Stream):
 
     def stalled(self) -> MaybeAwaitableBool:
         """stalled() -> bool"""
+
+    def sample(self) -> MaybeAwaitable:
+        """sample() -> Tuple  -- (time_us, angle, speed, current mA, voltage mV, speed_setpoint, angle_setpoint), one coherent loop sample; time_us modulo 2^30."""
+
+    def sample_time_us(self) -> MaybeAwaitableFloat:
+        """sample_time_us() -> int  -- device time of the latest sample, microseconds modulo 2^30; see :meth:`elapsed_us`."""
+
+    @staticmethod
+    def elapsed_us(t1: int, t0: int) -> int:
+        """elapsed_us(t1, t0) -> int  -- microseconds from t0 to t1 across the wrap; ``(t1 - t0) & 0x3FFFFFFF`` (``1 << 30`` is a long int on the hub)."""
+
+    def setpoints(self) -> MaybeAwaitable:
+        """setpoints() -> Tuple  -- (speed_setpoint deg/s, angle_setpoint deg) in force."""
+
+    def set_rate(self, hz: int) -> MaybeAwaitable:
+        """set_rate(hz)  -- motor stream frame rate for this program, 1..255 Hz; 0 or above 255 = every sample (500 Hz). The device default (200 Hz) returns when the program ends."""
 
     def aligned(self) -> MaybeAwaitableBool:
         """aligned() -> bool  -- the device has a valid encoder alignment."""

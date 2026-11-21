@@ -347,3 +347,116 @@ class FloorPro:
 
     def _display_source(self) -> Tuple[PUMPDevice, int, Tuple[Optional[int], ...]]:
         """(device, stream id, matrix map) consumed by ``hub.display.device()``."""
+
+
+class _FOCLimits(_Stream):
+    """``FOCMotor.control``: motion limits, like Pybricks' ``Control.limits()``."""
+
+    def limits(
+        self, speed: Optional[float] = None, acceleration: Optional[float] = None, current: Optional[float] = None
+    ) -> Union[Tuple[int, int, int], MaybeAwaitable]:
+        """limits(speed=None, acceleration=None, current=None)
+
+        Without arguments: ``(speed deg/s, acceleration deg/s², current mA)`` in
+        force. With arguments: set the given ones. The maxima depend on the
+        device's motor profile; out of range raises ``ValueError``.
+        """
+
+
+class FOCBus(_Stream):
+    """FOC-Drive supply readings and the overvoltage cut-off."""
+
+    def read(self) -> MaybeAwaitable:
+        """read() -> Tuple  -- (pwr_mV, pump_3v3_mV, bus_voltage_max_mV, flags, ic_status, status1, status2)."""
+
+    def voltage(self) -> MaybeAwaitableFloat:
+        """voltage() -> int  -- motor supply (M1/PWR) in mV."""
+
+    def set_max_voltage(self, millivolts: int) -> MaybeAwaitable:
+        """set_max_voltage(millivolts)  -- above this the driver stays off (6000..18800)."""
+
+
+class FOCMotor(_Stream):
+    """FOC-Drive BLDC driver on a PeakHub port, used like ``pybricks.pupdevices.Motor``.
+
+    Angles in degrees, speeds in deg/s, currents in mA. ``reset_angle()`` is a
+    hub-side offset. Commands the device cannot carry out raise ``ValueError``.
+    """
+
+    dev: PUMPDevice
+    serial: str
+    control: _FOCLimits
+    bus: FOCBus
+    encoder: _Stream
+
+    def __init__(self, port: _Port, positive_direction=None, kt: Optional[float] = None):
+        """FOCMotor(port, positive_direction=Direction.CLOCKWISE, kt=None)
+
+        Arguments:
+            port (Port): Hub port the FOC-Drive is connected to.
+            positive_direction (Direction): Direction for positive angles and speeds.
+            kt (float): Motor torque constant in Nm/A; enables :meth:`load`.
+        """
+
+    def angle(self) -> MaybeAwaitableFloat:
+        """angle() -> float  -- rotation angle in degrees."""
+
+    def speed(self) -> MaybeAwaitableFloat:
+        """speed() -> float  -- angular velocity in deg/s."""
+
+    def current(self) -> MaybeAwaitableFloat:
+        """current() -> int  -- q-axis current in mA."""
+
+    def load(self) -> MaybeAwaitableFloat:
+        """load() -> float  -- torque in mNm from the current and ``kt``."""
+
+    def done(self) -> MaybeAwaitableBool:
+        """done() -> bool  -- the command in force has reached its goal."""
+
+    def stalled(self) -> MaybeAwaitableBool:
+        """stalled() -> bool"""
+
+    def aligned(self) -> MaybeAwaitableBool:
+        """aligned() -> bool  -- the device has a valid encoder alignment."""
+
+    def error(self) -> MaybeAwaitableBool:
+        """error() -> bool  -- the device disabled the motor or alignment failed."""
+
+    def align(self, wait: bool = True) -> MaybeAwaitable:
+        """align(wait=True)  -- measure and store the encoder alignment (the motor moves a few seconds)."""
+
+    def wait_done(self) -> MaybeAwaitable:
+        """wait_done()  -- wait until the command in force is done; ``OSError`` on a device error."""
+
+    def read(self) -> MaybeAwaitable:
+        """read() -> Tuple  -- (angle, speed, current mA, voltage mV, flags, cmd, drv_status, done_flags)."""
+
+    def reset_angle(self, angle: float = 0) -> MaybeAwaitable:
+        """reset_angle(angle=0)  -- make the current angle read as ``angle``."""
+
+    def stop(self) -> MaybeAwaitable:
+        """stop()  -- coast."""
+
+    def brake(self) -> MaybeAwaitable:
+        """brake()"""
+
+    def hold(self) -> MaybeAwaitable:
+        """hold()  -- hold the current angle."""
+
+    def dc(self, duty: float) -> MaybeAwaitable:
+        """dc(duty)  -- duty cycle in percent, -100..100."""
+
+    def run_current(self, milliamps: float) -> MaybeAwaitable:
+        """run_current(milliamps)  -- torque control: hold this q current."""
+
+    def run(self, speed: float) -> MaybeAwaitable:
+        """run(speed)  -- run at ``speed`` deg/s."""
+
+    def track_target(self, target_angle: float) -> MaybeAwaitable:
+        """track_target(target_angle)  -- move toward the angle, no waiting."""
+
+    def run_target(self, speed: float, target_angle: float, then=None, wait: bool = True) -> MaybeAwaitable:
+        """run_target(speed, target_angle, then=Stop.HOLD, wait=True)"""
+
+    def run_angle(self, speed: float, rotation_angle: float, then=None, wait: bool = True) -> MaybeAwaitable:
+        """run_angle(speed, rotation_angle, then=Stop.HOLD, wait=True)"""

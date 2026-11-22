@@ -365,8 +365,8 @@ class _FOCLimits(_Stream):
     def velocity_pid(self, kp: Optional[float] = None, ki: Optional[float] = None, kd: Optional[float] = None) -> Union[Tuple[float, float, float], MaybeAwaitable]:
         """velocity_pid(kp=None, ki=None, kd=None)
 
-        Velocity loop (rad/s -> V): P in V per rad/s, I in V per rad, D in V
-        per rad/s². Same rules as :meth:`angle_pid`.
+        Velocity loop (rad/s -> q current in A): P in A per rad/s, I in A per
+        rad, D in A per rad/s². Same rules as :meth:`angle_pid`.
         """
 
     def limits(

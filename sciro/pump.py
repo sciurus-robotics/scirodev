@@ -369,6 +369,19 @@ class _FOCLimits(_Stream):
         rad, D in A per rad/s². Same rules as :meth:`angle_pid`.
         """
 
+    def feedforward(self, inertia: Optional[float] = None, friction: Optional[float] = None) -> Union[Tuple[int, int], MaybeAwaitable]:
+        """feedforward(inertia=None, friction=None)
+
+        Feed-forward of the ``run()`` ramp. ``inertia``: total reflected
+        inertia per wheel in g·cm² (robot mass share × wheel radius², plus
+        wheel and rotor); while the ramp moves the drive adds q current =
+        inertia × acceleration / Kt. ``friction``: current in mA along the
+        ramped speed, faded in near 0. Without arguments: ``(inertia,
+        friction)`` in force. 0 / 0 = off, also after every new connection;
+        set it after connecting, like the gains. Needs FOC-Drive firmware with
+        the feedforward stream (``OSError`` otherwise).
+        """
+
     def limits(
         self, speed: Optional[float] = None, acceleration: Optional[float] = None, current: Optional[float] = None
     ) -> Union[Tuple[int, int, int], MaybeAwaitable]:

@@ -18,12 +18,20 @@ with a PeakHub on 2026-10-15:
    Ctrl-C'd without stopping it) makes a download fail with "Write failed:
    129" (BUSY), because pybricksdev downloads first and only then starts.
    Here the program is stopped before the download.
+
+3. Log files from the hub (``_file_begin_ <path>`` / ``PB_OF:``) are written
+   relative to the folder of the script, which pybricksdev takes from the
+   script path as given. For ``scirodev run ble prog.py`` that folder is the
+   empty string, and a bare file name (``RingBuffer.publish("x.csv")``) then
+   makes it call ``os.makedirs("")``, which raises: the file is lost and the
+   rest of the output errors out. Here the script path is made absolute first.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +139,9 @@ def install_stop_before_run() -> None:
 
     async def run(self, py_path=None, *args, **kwargs):
         if py_path is not None:
+            # Log files go next to the script; with a bare script name that
+            # folder would be "" and a bare log name would fail (item 3).
+            py_path = os.path.abspath(py_path)
             # A download while a program runs is refused (BUSY); stop first.
             # Harmless when nothing runs. Errors here are left to the real run.
             try:

@@ -179,6 +179,103 @@ class DriveBase(_DriveBase):
         """
 
 
+class FOCBase:
+    """Drive base on two FOC-Drives (``sciro.pump.FOCMotor``), what
+    ``DriveBase(left, right, wheel_diameter, axle_track)`` returns when both
+    motors are FOCMotors (on LEGO motors it returns the Pybricks DriveBase).
+    Planned and controlled on the hub every 5 ms; design in PeakHub's
+    DriveBase-FOC.md, API in DriveBase-FOC-API.md. EXPERIMENTAL.
+
+    Same calls as the extended Pybricks DriveBase, plus ``queue=True`` to chain
+    segments without stopping (curvature transitions at the joints, exact end
+    poses), :meth:`wait`, :meth:`steer` (heading correction from a program
+    loop; the gyro holds the heading when it stops), :meth:`pose`,
+    :meth:`log`, :meth:`end_segment`, :meth:`feedforward`. Units mm, deg,
+    clockwise positive.
+    """
+
+    def __init__(self, left_motor, right_motor, wheel_diameter: Number, axle_track: Number,
+                 mass: Optional[Number] = None, friction=None) -> None: ...
+
+    def straight(self, distance: Number, then: Optional[Stop] = None, wait: bool = True,
+                 speed: Optional[Number] = None, heading: Optional[Number] = None,
+                 exit_speed: Number = 0, queue: bool = False) -> MaybeAwaitable:
+        """Drive ``distance`` mm; ``heading`` absolute heading to hold;
+        ``exit_speed`` keeps that speed afterwards (implies Stop.NONE);
+        ``queue`` appends behind the running segments (returns at once)."""
+
+    def turn(self, angle: Number, then: Optional[Stop] = None, wait: bool = True, absolute: bool = False,
+             turn_rate: Optional[Number] = None, queue: bool = False) -> MaybeAwaitable:
+        """Turn in place by (or with ``absolute`` to) ``angle`` deg."""
+
+    def arc(self, radius: Number, angle: Optional[Number] = None, distance: Optional[Number] = None,
+            then: Optional[Stop] = None, wait: bool = True, speed: Optional[Number] = None,
+            exit_speed: Number = 0, queue: bool = False) -> MaybeAwaitable:
+        """Circle to the right for a positive radius; angle or arc length."""
+
+    def curve(self, radius: Number, angle: Number, then: Optional[Stop] = None, wait: bool = True,
+              speed: Optional[Number] = None, exit_speed: Number = 0, queue: bool = False) -> MaybeAwaitable: ...
+
+    def drive(self, speed: Number, turn_rate: Number) -> None:
+        """Open-ended driving; with turn_rate 0 the gyro holds the heading."""
+
+    def stop(self) -> None:
+        """Brake to standstill at the acceleration setting, then coast."""
+
+    def brake(self) -> None: ...
+
+    def hold(self) -> None: ...
+
+    def end_segment(self) -> None:
+        """End the running segment now (an event in the program)."""
+
+    def wait(self) -> MaybeAwaitable:
+        """Until every segment is done and the robot has settled."""
+
+    def done(self) -> bool: ...
+
+    def stalled(self) -> bool: ...
+
+    def steer(self, rate: Number) -> None:
+        """Turn-rate correction (deg/s, clockwise) from a program loop."""
+
+    def heading_target(self, angle: Optional[Number] = None) -> float: ...
+
+    def use_gyro(self, use_gyro: bool) -> None: ...
+
+    def distance(self) -> float: ...
+
+    def angle(self) -> float: ...
+
+    def state(self) -> Tuple[float, float, float, float]: ...
+
+    def pose(self) -> Tuple[float, float, float]:
+        """(x, y, angle): x forward, y to the right of where reset() was."""
+
+    def slip(self) -> float: ...
+
+    def reset(self, distance: Number = 0, angle: Number = 0) -> None: ...
+
+    def settings(self, straight_speed: Optional[Number] = None, straight_acceleration: Optional[Number] = None,
+                 turn_rate: Optional[Number] = None, turn_acceleration: Optional[Number] = None,
+                 lateral_acceleration: Optional[Number] = None, wheel_speed: Optional[Number] = None,
+                 wheel_acceleration: Optional[Number] = None,
+                 steer_timeout: Optional[Number] = None) -> Optional[Tuple[float, float, float, float]]: ...
+
+    def gains(self, kp_distance: Optional[float] = None, ki_distance: Optional[float] = None,
+              kp_heading: Optional[float] = None, ki_heading: Optional[float] = None,
+              lead: Optional[float] = None) -> Optional[Tuple[float, ...]]: ...
+
+    def feedforward(self, mass: Optional[Number] = None, friction=None, inertia: Optional[Number] = None) -> None:
+        """FOC-Drive feed-forward: inertia per wheel (g*cm^2, or from the
+        robot mass in g) and friction current in mA (one value or (left, right))."""
+
+    def log(self, seconds: float = 10, rate: int = 200) -> RingBuffer:
+        """Log every control period into a RingBuffer (publish() it afterwards)."""
+
+    def close(self) -> None: ...
+
+
 class PIDController:
     """Discrete PID controller: ``output = kp*e + ki*integral(e) + kd*de/dt``.
 

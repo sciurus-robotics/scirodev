@@ -4,13 +4,15 @@ EXPERIMENTAL: the API may still change between releases.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Optional, Tuple, Union, overload
 
 from pybricks.parameters import Stop
 
 if TYPE_CHECKING:
-    from pybricks._common import MaybeAwaitable
+    from pybricks._common import MaybeAwaitable, Motor
     from pybricks.parameters import Number
+
+    from sciro.pump import FOCMotor
 else:
     # Upstream defines these only for type checkers; runtime importers of the
     # stubs (the docs build) need values. Annotations are strings here
@@ -34,7 +36,20 @@ class Control(_common.Control):
 class DriveBase(_DriveBase):
     """``pybricks.robotics.DriveBase`` (the same class on the hub). The stub
     adds the ``log`` on ``heading_control`` / ``distance_control`` and the
-    PeakHub extensions of :meth:`straight`."""
+    PeakHub extensions of :meth:`straight`. On two ``FOCMotor`` s the call
+    returns a :class:`FOCBase` instead."""
+
+    # On the hub DriveBase is a function that picks the class by motor type.
+    @overload
+    def __new__(cls, left_motor: FOCMotor, right_motor: FOCMotor, wheel_diameter: Number,  # type: ignore[misc]
+                axle_track: Number, mass: Optional[Number] = None, friction=None) -> FOCBase: ...
+
+    @overload
+    def __new__(cls, left_motor: Motor, right_motor: Motor, wheel_diameter: Number,
+                axle_track: Number) -> DriveBase: ...
+
+    def __new__(cls, *args, **kwargs):  # type: ignore[misc]
+        return super().__new__(cls)
 
     heading_control: Control  # type: ignore[assignment]
     """The robot turn angle and turn rate are controlled by a PID controller;
@@ -179,6 +194,21 @@ class DriveBase(_DriveBase):
         """
 
 
+class Settle:
+    """How precisely the robot must have arrived before a move that ends in a
+    stop counts as done (``settle`` of straight/turn/arc/curve, default in
+    :meth:`FOCBase.settings`).
+
+    NONE: done when the reference stops; the drives hold, and the next move
+    (which starts from the planned position) corrects what remains.
+    NORMAL: within 2 mm / 0.6 deg, at most 0.5 s (default).
+    PRECISE: within 1 mm / 0.3 deg, at most 1.5 s; for grabbing or placing.
+    """
+    NONE: int = 1
+    NORMAL: int = 2
+    PRECISE: int = 3
+
+
 class FOCBase:
     """Drive base on two FOC-Drives (``sciro.pump.FOCMotor``), what
     ``DriveBase(left, right, wheel_diameter, axle_track)`` returns when both
@@ -199,23 +229,27 @@ class FOCBase:
 
     def straight(self, distance: Number, then: Optional[Stop] = None, wait: bool = True,
                  speed: Optional[Number] = None, heading: Optional[Number] = None,
-                 exit_speed: Number = 0, queue: bool = False) -> Union[MaybeAwaitable, int]:
+                 exit_speed: Number = 0, queue: bool = False,
+                 settle: Optional[int] = None) -> Union[MaybeAwaitable, int]:
         """Drive ``distance`` mm (with wait=False or queue=True: returns the
         segment id for :meth:`done`); ``heading`` absolute heading to hold;
         ``exit_speed`` keeps that speed afterwards (implies Stop.NONE);
-        ``queue`` appends behind the running segments (returns at once)."""
+        ``queue`` appends behind the running segments (returns at once);
+        ``settle`` (:class:`Settle`) how precisely it must end."""
 
     def turn(self, angle: Number, then: Optional[Stop] = None, wait: bool = True, absolute: bool = False,
-             turn_rate: Optional[Number] = None, queue: bool = False) -> MaybeAwaitable:
+             turn_rate: Optional[Number] = None, queue: bool = False,
+             settle: Optional[int] = None) -> MaybeAwaitable:
         """Turn in place by (or with ``absolute`` to) ``angle`` deg."""
 
     def arc(self, radius: Number, angle: Optional[Number] = None, distance: Optional[Number] = None,
             then: Optional[Stop] = None, wait: bool = True, speed: Optional[Number] = None,
-            exit_speed: Number = 0, queue: bool = False) -> MaybeAwaitable:
+            exit_speed: Number = 0, queue: bool = False, settle: Optional[int] = None) -> MaybeAwaitable:
         """Circle to the right for a positive radius; angle or arc length."""
 
     def curve(self, radius: Number, angle: Number, then: Optional[Stop] = None, wait: bool = True,
-              speed: Optional[Number] = None, exit_speed: Number = 0, queue: bool = False) -> MaybeAwaitable: ...
+              speed: Optional[Number] = None, exit_speed: Number = 0, queue: bool = False,
+              settle: Optional[int] = None) -> MaybeAwaitable: ...
 
     def drive(self, speed: Number, turn_rate: Number) -> None:
         """Open-ended driving; with turn_rate 0 the gyro holds the heading."""
@@ -274,7 +308,8 @@ class FOCBase:
                  turn_rate: Optional[Number] = None, turn_acceleration: Optional[Number] = None,
                  lateral_acceleration: Optional[Number] = None, wheel_speed: Optional[Number] = None,
                  wheel_acceleration: Optional[Number] = None,
-                 steer_timeout: Optional[Number] = None) -> Optional[Tuple[float, float, float, float]]: ...
+                 steer_timeout: Optional[Number] = None,
+                 settle: Optional[int] = None) -> Optional[Tuple[float, float, float, float]]: ...
 
     def gains(self, kp_distance: Optional[float] = None, ki_distance: Optional[float] = None,
               kp_heading: Optional[float] = None, ki_heading: Optional[float] = None,

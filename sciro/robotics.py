@@ -247,6 +247,11 @@ class FOCBase:
 
     def use_gyro(self, use_gyro: bool) -> None: ...
 
+    def fault(self) -> Optional[Tuple[str, str, int]]:
+        """Why the drive base stopped by itself (after an OSError from a call):
+        (reason, 'left' or 'right', detail), or None."""
+        ...
+
     def track(self, on: Optional[bool] = None) -> bool:
         """Stage 2: the drives follow position setpoints (on by default; off by
         itself when a drive cannot take them). Returns whether they do."""

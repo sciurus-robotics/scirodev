@@ -199,8 +199,9 @@ class FOCBase:
 
     def straight(self, distance: Number, then: Optional[Stop] = None, wait: bool = True,
                  speed: Optional[Number] = None, heading: Optional[Number] = None,
-                 exit_speed: Number = 0, queue: bool = False) -> MaybeAwaitable:
-        """Drive ``distance`` mm; ``heading`` absolute heading to hold;
+                 exit_speed: Number = 0, queue: bool = False) -> Union[MaybeAwaitable, int]:
+        """Drive ``distance`` mm (with wait=False or queue=True: returns the
+        segment id for :meth:`done`); ``heading`` absolute heading to hold;
         ``exit_speed`` keeps that speed afterwards (implies Stop.NONE);
         ``queue`` appends behind the running segments (returns at once)."""
 
@@ -232,7 +233,10 @@ class FOCBase:
     def wait(self) -> MaybeAwaitable:
         """Until every segment is done and the robot has settled."""
 
-    def done(self) -> bool: ...
+    def done(self, segment: Optional[int] = None) -> bool:
+        """Without argument: everything finished and settled (a cruise never
+        is). With a segment id (what straight()/turn()/arc() return when not
+        waiting): that segment has ended."""
 
     def stalled(self) -> bool: ...
 
